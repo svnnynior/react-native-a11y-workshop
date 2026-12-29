@@ -1,7 +1,12 @@
 import { Entypo } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Checkbox from "expo-checkbox";
-import { StyleSheet, Touchable, TouchableWithoutFeedback } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  Touchable,
+  TouchableWithoutFeedback,
+} from "react-native";
 import Colors from "../constants/Colors";
 import useColorScheme from "../hooks/useColorScheme";
 import { Todo, TodoCategory, TodoLevel } from "../types/Todo.types";
@@ -26,9 +31,11 @@ function tagThemeFromCategory(category: TodoCategory): TagTheme {
 export function TodoCard({
   todo,
   onToggleTodo,
+  accessibilityIndex,
 }: {
   todo: Todo;
   onToggleTodo: (todo: Todo) => void;
+  accessibilityIndex: string;
 }) {
   const colorScheme = useColorScheme();
   const navigation = useNavigation();
@@ -40,9 +47,33 @@ export function TodoCard({
   };
 
   const { label, description, location, category, isDone } = todo;
+  const statusAccessibilityLabel = isDone ? "Finished." : "Unfinished.";
 
   return (
-    <TouchableWithoutFeedback onPress={goToTodo}>
+    <TouchableWithoutFeedback
+      onPress={goToTodo}
+      accessibilityActions={[
+        { name: "activate", label: "toggle todo" },
+        { name: "magicTap", label: "see more detail" }, // iOS only
+        { name: "longpress", label: "see more detail" }, // Android only
+      ]}
+      onAccessibilityAction={(event) => {
+        switch (event.nativeEvent.actionName) {
+          case "activate":
+            onToggleTodo(todo);
+            break;
+          case "magicTap":
+          case "longpress":
+            goToTodo();
+            break;
+        }
+      }}
+      accessibilityHint={
+        Platform.OS === "ios"
+          ? "Double tap to toggle todo. Double tap with two fingers to see more detail."
+          : "Double tap to toggle todo. Long press to see more detail."
+      }
+    >
       <View
         lightColor="#ffffff"
         darkColor="#191919"
@@ -62,11 +93,30 @@ export function TodoCard({
               style={styles.checkbox}
               value={isDone}
               onValueChange={() => onToggleTodo(todo)}
+              accessibilityLabel={statusAccessibilityLabel}
+              accessibilityRole="checkbox"
+              accessibilityState={{
+                checked: isDone,
+              }}
             />
-            <Text style={styles.label}>{label}</Text>
+            <Text
+              style={styles.label}
+              accessibilityLabel={`Todo: ${label}. ${accessibilityIndex} Importance level: ${todo.importance}.`}
+            >
+              {label}
+            </Text>
           </View>
-          <Text style={styles.description}>{description}</Text>
-          <Tag label={category} theme={tagThemeFromCategory(category)} />
+          <Text
+            style={styles.description}
+            accessibilityLabel={`Description: ${description}.`}
+          >
+            {description}
+          </Text>
+          <Tag
+            label={category}
+            theme={tagThemeFromCategory(category)}
+            accessibilityLabel={`Category: ${category}.`}
+          />
         </View>
         <View darkColor="#191919" style={[styles.rowContainer]}>
           <Entypo
@@ -75,7 +125,12 @@ export function TodoCard({
             color={Colors[colorScheme].text}
             style={{ marginRight: 8 }}
           />
-          <Text style={styles.location}>{location}</Text>
+          <Text
+            style={styles.location}
+            accessibilityLabel={`Location: ${location}.`}
+          >
+            {location}
+          </Text>
         </View>
       </View>
     </TouchableWithoutFeedback>
