@@ -98,6 +98,9 @@ function BottomTabNavigator() {
               style={({ pressed }) => ({
                 opacity: pressed ? 0.5 : 1,
               })}
+              accessibilityRole="imagebutton"
+              accessibilityLabel="More info"
+              accessibilityHint="Double tap for more info."
             >
               <FontAwesome
                 name="info-circle"
